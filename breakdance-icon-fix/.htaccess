@@ -1,0 +1,12 @@
+# Hardened Direct-Access Shield for Breakdance Icon Fix
+Options -Indexes
+
+<FilesMatch "\.(twig|md|php|phtml|phar|inc)$">
+  <IfModule mod_authz_core.c>
+    Require all denied
+  </IfModule>
+  <IfModule !mod_authz_core.c>
+    Order allow,deny
+    Deny from all
+  </IfModule>
+</FilesMatch>
