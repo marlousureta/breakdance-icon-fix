@@ -22,6 +22,7 @@ final class GitHubUpdater {
 
         add_action('admin_init', [$this, 'setPluginProperties']);
         add_filter('pre_set_site_transient_update_plugins', [$this, 'modifyTransient'], 10, 1);
+        add_filter('plugin_row_meta', [$this, 'addRepoLink'], 10, 2);
         add_filter('plugins_api', [$this, 'pluginPopup'], 10, 3);
         add_filter('upgrader_post_install', [$this, 'afterInstall'], 10, 3);
     }
@@ -48,16 +49,8 @@ final class GitHubUpdater {
             || ($host === 'api.github.com' && strpos($path, $expectedApi) === 0);
     }
 
-    private function getRepositoryInfo() {
-        if (!is_null($this->githubResponse)) return;
-        $transientKey = 'bd_icon_fix_gh_' . md5($this->repo);
-        $cached = get_transient($transientKey);
-        if (is_array($cached)) {
-            $this->githubResponse = $cached;
-            return;
-        }
-        $requestUri = sprintf('https://api.github.com/repos/%s/releases/latest', $this->repo);
-        $response = wp_remote_get($requestUri, [
+    private function fetchReleases($path) {
+        $response = wp_remote_get('https://api.github.com/repos/' . $this->repo . '/releases' . $path, [
             'timeout'     => 10,
             'redirection' => 3,
             'sslverify'   => true,
@@ -66,8 +59,62 @@ final class GitHubUpdater {
                 'User-Agent' => 'WordPress-BDIconFix-Updater'
             ]
         ]);
-        if (is_wp_error($response) || (int) wp_remote_retrieve_response_code($response) !== 200) return;
-        $body = json_decode(wp_remote_retrieve_body($response), true);
+        if (is_wp_error($response) || (int) wp_remote_retrieve_response_code($response) !== 200) return null;
+        return json_decode(wp_remote_retrieve_body($response), true);
+    }
+
+    public function addRepoLink($links, $file) {
+        if ($file === $this->basename) {
+            $links[] = '<a href="' . esc_url('https://github.com/' . $this->repo) . '" target="_blank" rel="noopener noreferrer">GitHub</a>';
+        }
+        return $links;
+    }
+
+    // Release notes as simple HTML: escaped first, then lists, bold, code and https links
+    private function formatNotes($text) {
+        $html = '';
+        $inList = false;
+        foreach (preg_split('/\R/', esc_html($text)) as $line) {
+            $line = preg_replace(
+                ['/^#+\s+(.+)$/', '/\*\*(.+?)\*\*/', '/\x60(.+?)\x60/', '~\[([^\]]+)\]\((https://[^\s)]+)\)~'],
+                ['<strong>$1</strong>', '<strong>$1</strong>', '<code>$1</code>', '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>'],
+                trim($line)
+            );
+            $isItem = (bool) preg_match('/^[-*]\s+/', $line);
+            if ($isItem !== $inList) $html .= $isItem ? '<ul>' : '</ul>';
+            $inList = $isItem;
+            if ($isItem) $html .= '<li>' . preg_replace('/^[-*]\s+/', '', $line) . '</li>';
+            elseif ($line !== '') $html .= '<p>' . $line . '</p>';
+        }
+        return $html . ($inList ? '</ul>' : '');
+    }
+
+    private function getChangelog() {
+        // The version is part of the key, so a new release never shows an old list
+        $transientKey = 'bd_icon_fix_log_' . md5($this->repo . $this->githubResponse['version']);
+        $cached = get_transient($transientKey);
+        if (is_string($cached) && $cached !== '') return $cached;
+        $releases = $this->fetchReleases('?per_page=20');
+        $html = '';
+        foreach (is_array($releases) ? $releases : [] as $release) {
+            if (!is_array($release) || !empty($release['draft']) || !empty($release['prerelease']) || !is_string($release['tag_name'] ?? null)) continue;
+            $html .= '<h4>' . esc_html(ltrim($release['tag_name'], 'vV') . ' (' . substr((string) ($release['published_at'] ?? ''), 0, 10) . ')') . '</h4>'
+                . $this->formatNotes((string) ($release['body'] ?? ''));
+        }
+        if ($html === '') return $this->formatNotes($this->githubResponse['body']); // GitHub unavailable: latest notes only
+        set_transient($transientKey, $html, 6 * HOUR_IN_SECONDS);
+        return $html;
+    }
+
+    private function getRepositoryInfo() {
+        if (!is_null($this->githubResponse)) return;
+        $transientKey = 'bd_icon_fix_gh_' . md5($this->repo);
+        $cached = get_transient($transientKey);
+        if (is_array($cached)) {
+            $this->githubResponse = $cached;
+            return;
+        }
+        $body = $this->fetchReleases('/latest');
         if (!is_array($body) || empty($body['tag_name']) || !is_string($body['tag_name'])) return;
         $cleanTag = preg_replace('/[^0-9a-zA-Z._-]/', '', ltrim($body['tag_name'], 'vV'));
         if (empty($cleanTag)) return;
@@ -125,8 +172,8 @@ final class GitHubUpdater {
         $plugin->homepage      = esc_url_raw($this->plugin['PluginURI'] ?? '');
         $plugin->last_updated  = $this->githubResponse['published_at'];
         $plugin->sections      = [
-            'description' => wp_kses_post($this->plugin['Description'] ?? ''),
-            'changelog'   => nl2br($this->githubResponse['body'])
+            'description' => '<p>' . wp_kses_post($this->plugin['Description'] ?? '') . '</p><p><a href="' . esc_url('https://github.com/' . $this->repo) . '" target="_blank" rel="noopener noreferrer">View on GitHub</a></p>',
+            'changelog'   => $this->getChangelog()
         ];
         $plugin->download_link = $this->githubResponse['package'];
         return $plugin;
