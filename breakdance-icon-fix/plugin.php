@@ -2,12 +2,13 @@
 /**
  * Plugin Name: Breakdance Icon Fix
  * Plugin URI: https://github.com/marlousureta/breakdance-icon-fix
+ * Update URI: https://github.com/marlousureta/breakdance-icon-fix
  * Description: Makes Breakdance's icon color and hover color work on stroke-based SVG icons (Lucide, Tabler, Feather). Turns itself off if its files are tampered with.
  * Author: Marlou Sureta
  * Author URI: https://example.com
  * License: GPLv2+
  * Text Domain: breakdance-icon-fix
- * Version: 1.2.3
+ * Version: 1.2.4
  */
 
 namespace BreakdanceIconFix;
@@ -86,7 +87,7 @@ function verifyPluginIntegrity(): bool {
     $updaterFile = $incDir . DIRECTORY_SEPARATOR . 'updater.php';
     if (!is_file($updaterFile) || is_link($updaterFile)) return false;
     $actualUpdaterHash = hash_file('sha256', $updaterFile);
-    if (!is_string($actualUpdaterHash) || !hash_equals('8433303c88f9fd0a5cd32252697b055de6898ee8c1dfb3b861a43c7b5dfb5294', $actualUpdaterHash)) {
+    if (!is_string($actualUpdaterHash) || !hash_equals('2a44b6231b918cd7d796bb58688b9c71d83d277dad8d3ddf030ce27543482113', $actualUpdaterHash)) {
         return false;
     }
     require_once $updaterFile;

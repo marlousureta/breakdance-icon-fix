@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Breakdance Icon Fix — External Anti-Tamper Watchdog (MU-Plugin)
  * Description: Place in wp-content/mu-plugins/bd-icon-fix-watchdog.php (chmod 444). Verifies SHA-256 integrity of breakdance-icon-fix/plugin.php & macros BEFORE WordPress loads regular plugins!
- * Version: 1.2.3
+ * Version: 1.2.4
  */
 
 if (!defined('ABSPATH')) {
@@ -10,7 +10,8 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
-add_action('muplugins_loaded', function () {
+// Runs at once, not on a hook: on multisite, network-activated plugins load before 'muplugins_loaded'
+(static function () {
     $slug       = 'breakdance-icon-fix';
     $pluginRel  = $slug . '/plugin.php';
     $pluginDir  = WP_PLUGIN_DIR . DIRECTORY_SEPARATOR . $slug;
@@ -47,7 +48,7 @@ add_action('muplugins_loaded', function () {
         }, [$pluginFile, $twigFile]);
     };
     $updatesKey  = 'bd_icon_fix_watchdog_' . md5($slug);
-    $isBuiltIn   = $verifyHash($pluginFile, '4fe2a5d826fc70dd108b0471bac6e06dff394758de39a33f935d8b23532c67b5', '4fe2a5d826fc70dd108b0471bac6e06dff394758de39a33f935d8b23532c67b5') && $verifyHash($twigFile, 'bea2fd7db53a55391acec86ec0ec30e896041fd90e17707f9c56bd02b53c4235', 'bea2fd7db53a55391acec86ec0ec30e896041fd90e17707f9c56bd02b53c4235');
+    $isBuiltIn   = $verifyHash($pluginFile, '8a2cccfb9f004034a2ba73b086fb1e0675ace883870d54dc20efd6b5aa3a6532', '8a2cccfb9f004034a2ba73b086fb1e0675ace883870d54dc20efd6b5aa3a6532') && $verifyHash($twigFile, 'bea2fd7db53a55391acec86ec0ec30e896041fd90e17707f9c56bd02b53c4235', 'bea2fd7db53a55391acec86ec0ec30e896041fd90e17707f9c56bd02b53c4235');
     $verified    = $currentHashes();
     if (!$tampered && !$isBuiltIn && !in_array($verified, (array) get_site_option($updatesKey, []), true)) $tampered = true;
 
@@ -74,6 +75,10 @@ add_action('muplugins_loaded', function () {
             if (!is_array($plugins)) return $plugins;
             return array_values(array_diff($plugins, [$pluginRel]));
         }, 1);
+        add_filter('site_option_active_sitewide_plugins', function ($plugins) use ($pluginRel) {
+            if (is_array($plugins)) unset($plugins[$pluginRel]);
+            return $plugins;
+        }, 1);
 
         add_action('admin_notices', function () use ($slug) {
             if (current_user_can('activate_plugins')) {
@@ -81,4 +86,4 @@ add_action('muplugins_loaded', function () {
             }
         });
     }
-}, 1);
+})();

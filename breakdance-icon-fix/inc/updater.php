@@ -92,6 +92,8 @@ final class GitHubUpdater {
     public function modifyTransient($transient) {
         if (!is_object($transient) || empty($transient->checked)) return $transient;
         if (empty($this->basename)) $this->basename = plugin_basename($this->file);
+        // Updates come from GitHub only: drop any offer from a wordpress.org plugin with the same folder name
+        unset($transient->response[$this->basename]);
         $this->getRepositoryInfo();
         if (empty($this->githubResponse)) return $transient;
         $currentVersion = isset($transient->checked[$this->basename]) ? (string) $transient->checked[$this->basename] : '0.0.0';
