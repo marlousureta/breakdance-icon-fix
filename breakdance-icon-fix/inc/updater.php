@@ -110,9 +110,11 @@ final class GitHubUpdater {
         if (!is_null($this->githubResponse)) return;
         $transientKey = 'bd_icon_fix_gh_' . md5($this->repo);
         $cached = get_transient($transientKey);
+        // Dashboard > Updates > "Check again" asks GitHub now; if that fails, the remembered answer stays
+        $forced = !empty($_GET['force-check']) && current_user_can('update_plugins');
         if (is_array($cached)) {
             $this->githubResponse = $cached;
-            return;
+            if (!$forced) return;
         }
         $body = $this->fetchReleases('/latest');
         if (!is_array($body) || empty($body['tag_name']) || !is_string($body['tag_name'])) return;

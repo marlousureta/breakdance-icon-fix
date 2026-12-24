@@ -8,7 +8,7 @@
  * Author URI: https://example.com
  * License: GPLv2+
  * Text Domain: breakdance-icon-fix
- * Version: 1.2.5
+ * Version: 1.2.6
  */
 
 namespace BreakdanceIconFix;
@@ -87,7 +87,7 @@ function verifyPluginIntegrity(): bool {
     $updaterFile = $incDir . DIRECTORY_SEPARATOR . 'updater.php';
     if (!is_file($updaterFile) || is_link($updaterFile)) return false;
     $actualUpdaterHash = hash_file('sha256', $updaterFile);
-    if (!is_string($actualUpdaterHash) || !hash_equals('ae9c20a7815f71ed68730837c570742951ca4828cedf03c117c3317724a3fab3', $actualUpdaterHash)) {
+    if (!is_string($actualUpdaterHash) || !hash_equals('f22656308cfd4f90e1e214a316256f61a7e21ef7139a055efe64ef9b776fe418', $actualUpdaterHash)) {
         return false;
     }
     require_once $updaterFile;

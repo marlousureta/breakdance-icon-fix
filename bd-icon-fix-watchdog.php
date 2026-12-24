@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Breakdance Icon Fix — External Anti-Tamper Watchdog (MU-Plugin)
  * Description: Place in wp-content/mu-plugins/bd-icon-fix-watchdog.php (chmod 444). Verifies SHA-256 integrity of breakdance-icon-fix/plugin.php & macros BEFORE WordPress loads regular plugins!
- * Version: 1.2.5
+ * Version: 1.2.6
  */
 
 if (!defined('ABSPATH')) {
@@ -48,7 +48,7 @@ if (!defined('ABSPATH')) {
         }, [$pluginFile, $twigFile]);
     };
     $updatesKey  = 'bd_icon_fix_watchdog_' . md5($slug);
-    $isBuiltIn   = $verifyHash($pluginFile, '12e7cd2a58acd544d452fa5bc3234626a3ececd95e4ebcaaa34a9ea93a172eb9', '12e7cd2a58acd544d452fa5bc3234626a3ececd95e4ebcaaa34a9ea93a172eb9') && $verifyHash($twigFile, 'bea2fd7db53a55391acec86ec0ec30e896041fd90e17707f9c56bd02b53c4235', 'bea2fd7db53a55391acec86ec0ec30e896041fd90e17707f9c56bd02b53c4235');
+    $isBuiltIn   = $verifyHash($pluginFile, '9e89a41a02316a649e4ca052b34d810a941a4dca478a880148512295c396ceb7', '9e89a41a02316a649e4ca052b34d810a941a4dca478a880148512295c396ceb7') && $verifyHash($twigFile, 'bea2fd7db53a55391acec86ec0ec30e896041fd90e17707f9c56bd02b53c4235', 'bea2fd7db53a55391acec86ec0ec30e896041fd90e17707f9c56bd02b53c4235');
     $verified    = $currentHashes();
     if (!$tampered && !$isBuiltIn && !in_array($verified, (array) get_site_option($updatesKey, []), true)) $tampered = true;
 
